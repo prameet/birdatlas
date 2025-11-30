@@ -1,0 +1,161 @@
+<x-layouts.app :title="'Schedule Walk'">
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Ensure dark mode is always enabled
+    const html = document.documentElement;
+    html.classList.add('dark');
+});
+</script>
+<style>
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .animate-fade-in-up {
+        animation: fadeInUp 0.8s ease-out;
+    }
+
+    .glass-effect {
+        backdrop-filter: saturate(180%) blur(25px);
+        background: rgba(17, 24, 39, 0.85);
+        border: 1px solid rgba(55, 65, 81, 0.2);
+    }
+
+    .gradient-accent {
+        background: linear-gradient(135deg, theme('colors.blue.500'), theme('colors.purple.500'), theme('colors.pink.500'));
+    }
+
+    .form-input, .form-select {
+        background: rgba(55, 65, 81, 0.5);
+        border: 1px solid rgba(75, 85, 99, 0.3);
+        color: white;
+    }
+
+    .form-input:focus, .form-select:focus {
+        border-color: rgba(59, 130, 246, 0.5);
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+
+    .form-label {
+        color: rgba(229, 231, 235, 0.9);
+        font-weight: 600;
+    }
+</style>
+
+<div class="min-h-screen  transition-all duration-500">
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(120,119,198,0.1),transparent_50%),radial-gradient(circle_at_80%_20%,rgba(255,119,198,0.08),transparent_50%)] animate-pulse"></div>
+
+    <div class="relative z-10 container-fluid px-4 py-16">
+        <!-- Header Section -->
+        <div class="text-center mb-16 animate-fade-in-up">
+            <h1 class="bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent text-5xl md:text-6xl lg:text-7xl font-black mb-6 tracking-tight">
+                🚶 Schedule Walk
+            </h1>
+            <p class="text-white/90 text-xl max-w-4xl mx-auto font-light leading-relaxed">
+                Schedule a new bird watching walk in your area
+            </p>
+        </div>
+
+        <!-- Form Panel -->
+        <div class="glass-effect rounded-3xl p-10 mb-12 animate-fade-in-up shadow-2xl border backdrop-blur-xl transition-all duration-500 hover:shadow-3xl max-w-full mx-auto">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-3xl font-black text-white mb-2">Walk Details</h2>
+                    <p class="text-white/90">Fill in the walk scheduling information below</p>
+                </div>
+                <a href="{{ route('home') }}" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-5 rounded-2xl transition-all duration-300 hover:scale-105 shadow-lg">
+                    ← Back to Home
+                </a>
+            </div>
+
+            @if($errors->any())
+                <div class="bg-red-500/20 border border-red-500/30 text-red-300 px-6 py-4 rounded-2xl mb-8 backdrop-blur-sm">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="text-xl">❌</span>
+                        <strong>Please fix the following errors:</strong>
+                    </div>
+                    <ul class="list-disc list-inside space-y-1">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form action="{{ route('walks.storeForLead') }}" method="POST" class="space-y-8">
+                @csrf
+
+                <!-- Subcell Field -->
+                <div>
+                    <label for="subcell_id" class="form-label block text-sm mb-3">📍 Subcell *</label>
+                    <select id="subcell_id" name="subcell_id" required
+                            class="form-select w-full px-4 py-4 rounded-2xl text-lg focus:outline-none transition-all duration-300">
+                        <option value="">Select a subcell...</option>
+                        @foreach($subcells as $subcell)
+                            <option value="{{ $subcell->id }}" {{ old('subcell_id') == $subcell->id ? 'selected' : '' }}>
+                                {{ $subcell->cellname }} (Cluster {{ $subcell->cluster }})
+                            </option>
+                        @endforeach
+                    </select>
+                    <p class="mt-2 text-sm text-gray-400">Choose the subcell where this walk will take place.</p>
+                </div>
+
+                <!-- Lead Info (Readonly) -->
+                <div>
+                    <label for="lead" class="form-label block text-sm mb-3">👤 Lead Walker</label>
+                    <input type="text" id="lead" value="{{ auth()->user()->name }}" readonly
+                           class="form-input w-full px-4 py-4 rounded-2xl text-lg bg-gray-600/30 cursor-not-allowed">
+                    <p class="mt-2 text-sm text-gray-400">You are automatically set as the lead for this walk.</p>
+                </div>
+
+                <!-- Slot Field -->
+                <div>
+                    <label for="slot" class="form-label block text-sm mb-3">📅 Walk Date & Time *</label>
+                    <input type="datetime-local" id="slot" name="slot" value="{{ old('slot') }}" required
+                           class="form-input w-full px-4 py-4 rounded-2xl text-lg focus:outline-none transition-all duration-300">
+                    <p class="mt-2 text-sm text-gray-400">Select the date and time when this walk will occur.</p>
+                </div>
+
+                <!-- Group Link Field -->
+                <div>
+                    <label for="grouplink" class="form-label block text-sm mb-3">🔗 Group Link *</label>
+                    <input type="url" id="grouplink" name="grouplink" value="{{ old('grouplink') }}" required maxlength="2083"
+                           placeholder="https://chat.whatsapp.com/..."
+                           class="form-input w-full px-4 py-4 rounded-2xl text-lg focus:outline-none transition-all duration-300">
+                    <p class="mt-2 text-sm text-gray-400">WhatsApp group link for walk participants to join.</p>
+                </div>
+
+                <!-- Status Info -->
+                <div>
+                    <label class="form-label block text-sm mb-3">📊 Initial Status</label>
+                    <div class="bg-blue-500/20 border border-blue-500/30 text-blue-300 px-4 py-3 rounded-2xl">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">⏳</span>
+                            <span class="font-bold">Pending - Your walk will be submitted for approval</span>
+                        </div>
+                        <p class="mt-2 text-sm text-blue-200">Your walk will be submitted as "Pending" and coordinators can update the status later.</p>
+                    </div>
+                </div>
+
+                <!-- Submit Buttons -->
+                <div class="flex gap-4 pt-6">
+                    <button type="submit" class="w-full gradient-accent hover:shadow-xl text-white font-bold py-4 px-6 rounded-2xl border border-white/20 transition-all duration-300 hover:scale-105 shadow-lg flex items-center justify-center gap-2">
+                        <span class="text-xl">🚶</span>
+                        Schedule Walk
+                    </button>
+                    <a href="{{ route('home') }}" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-4 px-8 rounded-2xl transition-all duration-300 hover:scale-105 shadow-lg">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</x-layouts.app>

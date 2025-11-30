@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+    <head>
+        @include('partials.head')
+    </head>
+    <body class="min-h-screen bg-white dark:bg-zinc-800">
+        <flux:sidebar sticky stashable class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+            <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
+
+            <a href="{{ route('dashboard') }}" class="me-5 flex items-center space-x-2 rtl:space-x-reverse" wire:navigate>
+                <x-app-logo />
+            </a>
+
+            <flux:navlist variant="outline">
+                <flux:navlist.group :heading="__('Platform')" class="grid">
+                    <flux:navlist.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:navlist.item>
+                    <flux:navlist.item icon="layout-grid" :href="route('planner')" :current="request()->routeIs('planner*')" wire:navigate>{{ __('Planner Grid') }}</flux:navlist.item>
+                </flux:navlist.group>
+
+                @if(auth()->check() && (auth()->user()->isCoordinator() || auth()->user()->isUserAdmin()))
+                    <flux:navlist.group :heading="__('Management')" class="grid">
+                        <flux:navlist.item icon="map-pin" :href="route('subcells.index')" :current="request()->routeIs('subcells.*')" wire:navigate>{{ __('Subcells') }}</flux:navlist.item>
+                        <flux:navlist.item icon="user-group" :href="route('walks.index')" :current="request()->routeIs('walks.*')" wire:navigate>{{ __('Walks') }}</flux:navlist.item>
+                    </flux:navlist.group>
+                @endif
+
+                @if(auth()->check() && auth()->user()->isLead())
+                    <flux:navlist.group :heading="__('Lead Activities')" class="grid">
+                        <flux:navlist.item icon="calendar-plus" href="#" onclick="showAddWalkModal()" wire:navigate>{{ __('Add Walk') }}</flux:navlist.item>
+                    </flux:navlist.group>
+                @endif
+
+                @if(auth()->check() && auth()->user()->isUserAdmin())
+                    <flux:navlist.group :heading="__('Administration')" class="grid">
+                        <flux:navlist.item icon="document-text" :href="route('admin.pages.index')" :current="request()->routeIs('admin.pages.*')" wire:navigate>{{ __('Pages') }}</flux:navlist.item>
+                        <flux:navlist.item icon="users" :href="route('admin.users.index')" :current="request()->routeIs('admin.users.*')" wire:navigate>{{ __('Users') }}</flux:navlist.item>
+                    </flux:navlist.group>
+                @endif
+            </flux:navlist>
+
+            <flux:spacer />
+
+            <!-- Desktop User Menu -->
+            @if(auth()->check())
+                <flux:dropdown class="hidden lg:block" position="bottom" align="start">
+                    <flux:profile
+                        :name="auth()->user()->name"
+                        :initials="auth()->user()->initials()"
+                        icon:trailing="chevrons-up-down"
+                        data-test="sidebar-menu-button"
+                    />
+
+                    <flux:menu class="w-[220px]">
+                        <flux:menu.radio.group>
+                            <div class="p-0 text-sm font-normal">
+                                <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
+                                    <span class="relative flex h-8 w-8 shrink-0 overflow-hidden rounded-lg">
+                                        <span
+                                            class="flex h-full w-full items-center justify-center rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white"
+                                        >
+                                            {{ auth()->user()->initials() }}
+                                        </span>
+                                    </span>
+
+                                    <div class="grid flex-1 text-start text-sm leading-tight">
+                                        <span class="truncate font-semibold">{{ auth()->user()->name }}</span>
+                                        <span class="truncate text-xs">{{ auth()->user()->email }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </flux:menu.radio.group>
+
+                        <flux:menu.separator />
+
+                        <flux:menu.radio.group>
+                            <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>{{ __('Settings') }}</flux:menu.item>
+                        </flux:menu.radio.group>
+
+                        <flux:menu.separator />
+
+                        <form method="POST" action="{{ route('logout') }}" class="w-full">
+                            @csrf
+                            <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full" data-test="logout-button">
+                                {{ __('Log Out') }}
+                            </flux:menu.item>
+                        </form>
+                    </flux:menu>
+                </flux:dropdown>
+            @endif
+        </flux:sidebar>
+
+        <!-- Mobile User Menu -->
+        @if(auth()->check())
+            <flux:header class="lg:hidden">
+                <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+
+                <flux:spacer />
+
+                <flux:dropdown position="top" align="end">
+                    <flux:profile
+                        :initials="auth()->user()->initials()"
+                        icon-trailing="chevron-down"
+                    />
+
+                    <flux:menu>
+                        <flux:menu.radio.group>
+                            <div class="p-0 text-sm font-normal">
+                                <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
+                                    <span class="relative flex h-8 w-8 shrink-0 overflow-hidden rounded-lg">
+                                        <span
+                                            class="flex h-full w-full items-center justify-center rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white"
+                                        >
+                                            {{ auth()->user()->initials() }}
+                                        </span>
+                                    </span>
+
+                                    <div class="grid flex-1 text-start text-sm leading-tight">
+                                        <span class="truncate font-semibold">{{ auth()->user()->name }}</span>
+                                        <span class="truncate text-xs">{{ auth()->user()->email }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </flux:menu.radio.group>
+
+                        <flux:menu.separator />
+
+                        <flux:menu.radio.group>
+                            <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>{{ __('Settings') }}</flux:menu.item>
+                        </flux:menu.radio.group>
+
+                        <flux:menu.separator />
+
+                        <form method="POST" action="{{ route('logout') }}" class="w-full">
+                            @csrf
+                            <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full" data-test="logout-button">
+                                {{ __('Log Out') }}
+                            </flux:menu.item>
+                        </form>
+                    </flux:menu>
+                </flux:dropdown>
+            </flux:header>
+        @else
+            <flux:header class="lg:hidden">
+                <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+
+                <flux:spacer />
+
+                <flux:badge variant="outline" size="sm">{{ __('Login') }}</flux:badge>
+            </flux:header>
+        @endif
+
+        {{ $slot }}
+
+        @fluxScripts
+
+        <!-- Add Walk Modal for Leads -->
+        @if(auth()->check() && auth()->user()->isLead())
+            <div id="addWalkModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+                <div class="flex items-center justify-center min-h-screen p-4">
+                    <div class="bg-white dark:bg-zinc-800 rounded-lg p-6 w-full max-w-md">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Schedule New Walk</h3>
+                            <button onclick="hideAddWalkModal()" class="text-gray-400 hover:text-gray-600">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <form action="{{ route('walks.storeForLead') }}" method="POST" class="space-y-4">
+                            @csrf
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Subcell</label>
+                                <select name="subcell_id" required class="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-zinc-700 text-gray-900 dark:text-white">
+                                    <option value="">Select Subcell</option>
+                                    @foreach(\App\Models\Subcell::sortBySubcell()->get() as $subcell)
+                                        <option value="{{ $subcell->id }}">{{ $subcell->display_name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Date & Time</label>
+                                <input type="datetime-local" name="slot" required class="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-zinc-700 text-gray-900 dark:text-white">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">WhatsApp Group Link</label>
+                                <input type="url" name="grouplink" required class="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-zinc-700 text-gray-900 dark:text-white" placeholder="https://chat.whatsapp.com/...">
+                            </div>
+
+                            <div class="flex gap-3 pt-4">
+                                <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Schedule Walk
+                                </button>
+                                <button type="button" onclick="hideAddWalkModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                function showAddWalkModal() {
+                    document.getElementById('addWalkModal').classList.remove('hidden');
+                }
+
+                function hideAddWalkModal() {
+                    document.getElementById('addWalkModal').classList.add('hidden');
+                }
+
+                // Close modal when clicking outside
+                document.getElementById('addWalkModal').addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        hideAddWalkModal();
+                    }
+                });
+            </script>
+        @endif
+    </body>
+</html>
